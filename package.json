@@ -1,0 +1,16 @@
+{
+  "name": "failproofai-policies",
+  "private": true,
+  "description": "Source of the FailproofAI/policies pack: every failproofai policy but the compiled-in self-protection guard.",
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3",
+    "vitest": "^5.0.0"
+  }
+}

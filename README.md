@@ -102,6 +102,32 @@ SHA256SUMS                covering both
 Install URLs are **constructed** from `owner/repo/tag`, never discovered. There
 is no index to poison and no redirect to follow.
 
+## Working on these policies
+
+This repository is where the policies live: they moved here from
+[failproofai](https://github.com/FailproofAI/failproofai), whose CLI now compiles
+in only the always-on self-protection guard (a pack may not be always-on).
+
+```
+src/catalog.json   every policy's name, match, params, category, default and
+                   authority — the manifest's `policies` array, verbatim
+src/policies.ts    the implementations
+src/entry.ts       registers them with the failproofai that loads the pack
+test/              the policies' tests
+```
+
+```bash
+bun install
+bun run typecheck && bun run test
+bun run build          # → dist-pack/, the three release assets
+```
+
+`build` versions the pack by commit (the 12-character sha) and refuses a dirty
+tree, because the version claims to name a commit; `--version <v>` overrides it.
+A change to a policy ships to nobody until a release is cut from it, and a
+machine that installed an earlier release keeps that release until it runs
+`failproofai policies add FailproofAI/policies` again.
+
 ## Publish your own
 
 Ours takes the same path yours does, and there is nothing to sign up for.
