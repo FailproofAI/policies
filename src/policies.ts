@@ -99,6 +99,19 @@ function getFilePath(ctx: PolicyContext): string {
 }
 
 /**
+ * True for dotenv-style file names: `.env`, `.env.local`, `.envrc`,
+ * `config/app.env`, and glob forms such as `.env*` / `*.env`.
+ * Case-insensitive so Windows paths match too.
+ */
+function isEnvFileName(path: string): boolean {
+  const base = (path.split(/[\\/]/).pop() ?? "").toLowerCase();
+  if (!base) return false;
+  if (base === ".envrc") return true;
+  if (base === ".env" || base.endsWith(".env")) return true;
+  return base.startsWith(".env.") || base.startsWith(".env*");
+}
+
+/**
  * Parse a command string into argv tokens for safe pattern matching.
  * Splits on whitespace and strips simple single/double quotes.
  * Does not handle all shell syntax — sufficient for prefix-match allowlists.
@@ -187,9 +200,7 @@ const DOTNET_GETENV_RE = /\[Environment\]::GetEnvironment/i;
 const CMD_ECHO_ENV_RE = /echo\s+%[A-Za-z_]/i;
 
 // blockEnvFiles
-const ENV_FILE_PATH_RE = /(?:^|[\\/])\.env(?:\.|$)/;
-
-const ENV_CMD_RE = /\.env(?:\b|\s|$|\.)/;
+const ENV_CMD_RE = /\.env(?:rc)?(?:\b|\s|$|\.)/;
 
 // blockSudo
 const PS_ELEVATION_RE = /Start-Process\s+.*-Verb\s+RunAs/i;
@@ -687,14 +698,15 @@ function protectEnvVars(ctx: PolicyContext): PolicyResult {
 }
 
 function blockEnvFiles(ctx: PolicyContext): PolicyResult {
-  const cmd = getCommand(ctx);
-  const filePath = getFilePath(ctx);
-
-  // Check file_path for Read/Write tools (match both / and \ path separators)
-  if (filePath && ENV_FILE_PATH_RE.test(filePath)) {
+  const input = ctx.toolInput ?? {};
+  // Each tool that can reach a dotenv file names it differently: Read/Write
+  // use file_path, Grep uses path + glob, NotebookEdit uses notebook_path.
+  const candidates = [input.file_path, input.notebook_path, input.path, input.glob];
+  if (candidates.some((value) => typeof value === "string" && isEnvFileName(value))) {
     return deny("Access to .env file blocked");
   }
   // Check Bash commands referencing .env files
+  const cmd = getCommand(ctx);
   if (ctx.toolName === "Bash" && ENV_CMD_RE.test(cmd)) {
     return deny("Command references .env file");
   }

@@ -509,6 +509,44 @@ describe("FailproofAI/policies", () => {
       const ctx = makeCtx({ toolName: "Read", toolInput: { file_path: "/app/src/main.ts" } });
       expect((await policy.fn(ctx)).decision).toBe("allow");
     });
+
+    it("blocks Grep pointed at a .env path", async () => {
+      const ctx = makeCtx({ toolName: "Grep", toolInput: { pattern: "KEY", path: ".env" } });
+      expect((await policy.fn(ctx)).decision).toBe("deny");
+    });
+
+    it("blocks Grep whose glob matches .env files", async () => {
+      const ctx = makeCtx({
+        toolName: "Grep",
+        toolInput: { pattern: "SECRET", path: ".", glob: ".env*" },
+      });
+      expect((await policy.fn(ctx)).decision).toBe("deny");
+    });
+
+    it("blocks NotebookEdit on a .env notebook", async () => {
+      const ctx = makeCtx({ toolName: "NotebookEdit", toolInput: { notebook_path: "/app/.env" } });
+      expect((await policy.fn(ctx)).decision).toBe("deny");
+    });
+
+    it("blocks .envrc and <name>.env files", async () => {
+      for (const file of ["/app/.envrc", "config/app.env", "docker/prod.env"]) {
+        const ctx = makeCtx({ toolName: "Read", toolInput: { file_path: file } });
+        expect((await policy.fn(ctx)).decision, file).toBe("deny");
+      }
+    });
+
+    it("blocks Bash cat .envrc", async () => {
+      const ctx = makeCtx({ toolName: "Bash", toolInput: { command: "cat .envrc" } });
+      expect((await policy.fn(ctx)).decision).toBe("deny");
+    });
+
+    it("allows Grep outside dotenv files", async () => {
+      const ctx = makeCtx({
+        toolName: "Grep",
+        toolInput: { pattern: "TODO", path: "src", glob: "*.ts" },
+      });
+      expect((await policy.fn(ctx)).decision).toBe("allow");
+    });
   });
 
   describe("block-sudo", () => {
