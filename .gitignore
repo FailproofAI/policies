@@ -3,3 +3,5 @@
 # not source, and a publisher running the command inside this repo should not
 # find them staged.
 dist-pack/
+
+node_modules/
